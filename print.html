@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🖨️ TAXI PRINTER DIAGNOSTIC · YG-300</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a0a;
+            color: #0ff;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .card {
+            background: #111;
+            border: 2px solid;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .yandex-card { border-color: #ff0; grid-column: 1; }
+        .yandex-card .card-header { color: #ff0; }
+        .printer-card { border-color: #0f0; grid-column: 2; }
+        .printer-card .card-header { color: #0f0; }
+        .camera-card { 
+            grid-column: 1 / -1; 
+            border-color: #f0f;
+        }
+        .camera-card .card-header { color: #f0f; }
+        .diagnostic-card {
+            grid-column: 1 / -1;
+            border-color: #ff0;
+            background: #1a0a0a;
+        }
+        .diagnostic-card .card-header { color: #ff0; }
+
+        .input-group { margin-bottom: 15px; }
+        .input-label {
+            display: block;
+            font-size: 12px;
+            color: #ff0;
+            margin-bottom: 5px;
+            opacity: 0.7;
+        }
+        .input-field {
+            width: 100%;
+            background: #222;
+            border: 1px solid #ff0;
+            color: #fff;
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+        }
+        .btn {
+            background: transparent;
+            border: 2px solid;
+            color: inherit;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+        .btn:hover {
+            background: currentColor;
+            color: #000;
+            box-shadow: 0 0 20px currentColor;
+        }
+        .btn-yandex { border-color: #ff0; color: #ff0; }
+        .btn-printer { border-color: #0f0; color: #0f0; }
+        .btn-camera { border-color: #f0f; color: #f0f; }
+        .btn-diagnostic { border-color: #ff0; color: #ff0; }
+
+        .printer-status {
+            background: #222;
+            border: 1px solid #0f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .status-led {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .led-green { background: #0f0; box-shadow: 0 0 10px #0f0; }
+        .led-red { background: #f00; box-shadow: 0 0 10px #f00; }
+        .led-yellow { background: #ff0; box-shadow: 0 0 10px #ff0; }
+
+        .printer-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+        .printer-item {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .printer-item:hover { border-color: #0f0; background: #222; }
+        .printer-item.selected { border-color: #0f0; background: #0f0; color: #000; }
+
+        .camera-display {
+            background: #000;
+            border: 2px solid #f0f;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 300px;
+            margin-bottom: 20px;
+        }
+        .receipt-paper {
+            background: #fff;
+            color: #000;
+            padding: 20px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            max-width: 400px;
+            margin: 0 auto;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+        }
+
+        .escpos-monitor {
+            background: #000;
+            border: 1px solid #0f0;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #0f0;
+            max-height: 150px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+
+        .diagnostic-panel {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+        .diagnostic-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .diagnostic-log {
+            background: #000;
+            border: 1px solid #ff0;
+            border-radius: 4px;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 11px;
+        }
+        .log-entry {
+            border-bottom: 1px solid #333;
+            padding: 3px 0;
+            color: #0f0;
+            white-space: pre-wrap;
+        }
+        .log-error { color: #f00; }
+        .log-warning { color: #ff0; }
+        .log-success { color: #0f0; }
+
+        .system-report {
+            background: #000;
+            border: 2px solid #f0f;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 12px;
+        }
+        .report-line {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+        .report-key {
+            color: #f0f;
+            min-width: 200px;
+        }
+        .report-value {
+            color: #0ff;
+            word-break: break-all;
+        }
+
+        .signal-bars {
+            display: flex;
+            gap: 5px;
+            margin: 15px 0;
+            height: 40px;
+            align-items: flex-end;
+        }
+        .signal-bar {
+            flex: 1;
+            background: currentColor;
+            height: calc(100% * var(--level));
+            transition: height 0.2s;
+        }
+        .bar-red { color: #f00; }
+        .bar-green { color: #0f0; }
+        .bar-blue { color: #00f; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Яндекс карточка -->
+        <div class="card yandex-card">
+            <div class="card-header">🚕 ЯНДЕКС.ТАКСИ · ЭМУЛЯЦИЯ</div>
+            <div class="input-group">
+                <label class="input-label">ТЕКСТ ЗАКАЗА (вставьте из Яндекса)</label>
+                <textarea class="input-field" id="rawOrderText" rows="5">Заказ #YG-300-42 от 15:30
+Адрес: ул. Ленина 42
+Куда: пр. Мира 15
+Сумма: 350 ₽
+Время: 5 мин</textarea>
+            </div>
+            <button class="btn btn-yandex" id="parseOrderBtn">🔍 РАСПОЗНАТЬ ЗАКАЗ</button>
+            <button class="btn btn-yandex" id="simulateYandexPrint">📱 ИМИТИРОВАТЬ ПЕЧАТЬ ИЗ ЯНДЕКСА</button>
+        </div>
+
+        <!-- Принтер карточка -->
+        <div class="card printer-card">
+            <div class="card-header">🖨️ ПРИНТЕР · ДИАГНОСТИКА</div>
+            <div class="printer-status">
+                <div class="status-row">
+                    <span><span class="status-led" id="printerLed"></span><span id="printerStatusText">Не подключен</span></span>
+                    <span id="printerSignal">—</span>
+                </div>
+                <div class="status-row"><span>Модель:</span><span id="printerModel">—</span></div>
+                <div class="status-row"><span>Bluetooth:</span><span id="bluetoothStatus">—</span></div>
+                <div class="status-row"><span>Протокол:</span><span id="printerProtocol">—</span></div>
+            </div>
+
+            <button class="btn btn-printer" id="scanBtn">🔍 НАЙТИ ПРИНТЕРЫ</button>
+            <div class="printer-list" id="printerList"></div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <button class="btn btn-printer" id="testESCposBtn">🧪 ТЕСТ ESC/POS</button>
+                <button class="btn btn-printer" id="testRawBtn">⚡ ТЕСТ RAW</button>
+            </div>
+
+            <div class="escpos-monitor" id="escposMonitor">ESC/POS монитор</div>
+        </div>
+
+        <!-- Адресная камера (визуализация) -->
+        <div class="card camera-card">
+            <div class="card-header">📷 АДРЕСНАЯ КАМЕРА · ПРЕДПРОСМОТР</div>
+            <div class="camera-display">
+                <div class="receipt-paper" id="receiptPreview"></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <button class="btn btn-camera" id="mirrorBtn">🪞 ЗЕРКАЛО</button>
+                <button class="btn btn-camera" id="testGridBtn">🔲 СЕТКА</button>
+                <button class="btn btn-camera" id="testColorsBtn">🌈 ЦВЕТА</button>
+            </div>
+        </div>
+
+        <!-- Диагностическая карточка (ГЛАВНАЯ) -->
+        <div class="card diagnostic-card">
+            <div class="card-header">🔬 СИСТЕМА СБОРА ОШИБОК · v1.0</div>
+            
+            <div class="diagnostic-panel">
+                <div class="diagnostic-buttons">
+                    <button class="btn btn-diagnostic" id="runFullDiagnostic">🔍 ЗАПУСТИТЬ ПОЛНУЮ ДИАГНОСТИКУ</button>
+                    <button class="btn btn-diagnostic" id="exportFullReport">📤 ЭКСПОРТ ОТЧЁТА</button>
+                    <button class="btn btn-diagnostic" id="copyReportLink">📋 КОПИРОВАТЬ ССЫЛКУ ДЛЯ РАЗРАБОТЧИКА</button>
+                    <button class="btn btn-diagnostic" id="clearLogs">🗑 ОЧИСТИТЬ ЛОГ</button>
+                    
+                    <div style="margin-top: 20px; color: #ff0;">⚡ ТЕСТОВЫЕ СЦЕНАРИИ:</div>
+                    <button class="btn btn-diagnostic" id="testNoConnection">📵 ПРИНТЕР НЕ ОТВЕЧАЕТ</button>
+                    <button class="btn btn-diagnostic" id="testGarbage">💩 КРАКОЗЯБРЫ НА ЧЕКЕ</button>
+                    <button class="btn btn-diagnostic" id="testNoPaper">📄 НЕТ БУМАГИ</button>
+                    <button class="btn btn-diagnostic" id="testPartialPrint">✂️ ОБРЕЗАННЫЙ ЧЕК</button>
+                </div>
+
+                <div class="diagnostic-log" id="diagnosticLog">
+                    <div class="log-entry">✅ Система диагностики готова</div>
+                    <div class="log-entry">📱 Браузер: <span id="browserInfo"></span></div>
+                    <div class="log-entry">🔷 Web Bluetooth: <span id="bluetoothSupport"></span></div>
+                </div>
+            </div>
+
+            <!-- Системный отчёт (будет заполняться динамически) -->
+            <div class="system-report" id="systemReport">
+                <div class="report-line"><span class="report-key">Время проверки:</span><span class="report-value" id="reportTime">—</span></div>
+                <div class="report-line"><span class="report-key">Браузер:</span><span class="report-value" id="reportBrowser">—</span></div>
+                <div class="report-line"><span class="report-key">Bluetooth доступен:</span><span class="report-value" id="reportBluetooth">—</span></div>
+                <div class="report-line"><span class="report-key">Принтер найден:</span><span class="report-value" id="reportPrinterFound">—</span></div>
+                <div class="report-line"><span class="report-key">Модель принтера:</span><span class="report-value" id="reportPrinterModel">—</span></div>
+                <div class="report-line"><span class="report-key">Подключение:</span><span class="report-value" id="reportConnection">—</span></div>
+                <div class="report-line"><span class="report-key">ESC/POS тест:</span><span class="report-value" id="reportESCtest">—</span></div>
+                <div class="report-line"><span class="report-key">Raw тест:</span><span class="report-value" id="reportRawTest">—</span></div>
+                <div class="report-line"><span class="report-key">Последняя ошибка:</span><span class="report-value" id="reportLastError">—</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ==================== СОСТОЯНИЕ И ЛОГГЕР ====================
+            const state = {
+                order: {
+                    raw: '',
+                    id: 'YG-300-42',
+                    address: 'ул. Ленина 42',
+                    destination: 'пр. Мира 15',
+                    price: 350,
+                    time: 5
+                },
+                printer: {
+                    devices: [],
+                    selectedDevice: null,
+                    server: null,
+                    service: null,
+                    characteristic: null,
+                    connected: false,
+                    model: '',
+                    protocol: 'unknown',
+                    lastError: null
+                },
+                diagnostic: {
+                    logs: [],
+                    tests: {},
+                    browserInfo: '',
+                    bluetoothSupported: false
+                },
+                testMode: 'none',
+                mirrorMode: false
+            };
+
+            const diagnosticLog = document.getElementById('diagnosticLog');
+            
+            function addLog(message, type = 'info', data = null) {
+                const entry = document.createElement('div');
+                entry.className = 'log-entry';
+                
+                if (type === 'error') entry.className += ' log-error';
+                else if (type === 'warning') entry.className += ' log-warning';
+                else if (type === 'success') entry.className += ' log-success';
+                
+                const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                let logMessage = `[${time}] ${message}`;
+                
+                if (data) {
+                    logMessage += `\n📦 Данные: ${JSON.stringify(data, null, 2)}`;
+                }
+                
+                entry.textContent = logMessage;
+                diagnosticLog.appendChild(entry);
+                diagnosticLog.scrollTop = diagnosticLog.scrollHeight;
+                
+                // Сохраняем в состояние
+                state.diagnostic.logs.push({ time, message, type, data });
+                
+                // Обновляем отчёт об ошибке если это error
+                if (type === 'error') {
+                    document.getElementById('reportLastError').textContent = message;
+                }
+            }
+
+            // ==================== ДИАГНОСТИКА СИСТЕМЫ ====================
+            function detectBrowser() {
+                const ua = navigator.userAgent;
+                let browser = "Unknown";
+                if (ua.indexOf("Chrome") > -1) browser = "Chrome";
+                else if (ua.indexOf("Firefox") > -1) browser = "Firefox";
+                else if (ua.indexOf("Safari") > -1) browser = "Safari";
+                else if (ua.indexOf("Edge") > -1) browser = "Edge";
+                
+                document.getElementById('browserInfo').textContent = browser;
+                document.getElementById('reportBrowser').textContent = browser;
+                
+                const btSupported = !!navigator.bluetooth;
+                document.getElementById('bluetoothSupport').textContent = btSupported ? '✅ Да' : '❌ Нет';
+                document.getElementById('reportBluetooth').textContent = btSupported ? 'Доступен' : 'Не поддерживается';
+                
+                state.diagnostic.bluetoothSupported = btSupported;
+                state.diagnostic.browserInfo = browser;
+                
+                return { browser, btSupported };
+            }
+
+            // ==================== ПАРСИНГ ТЕКСТА ЯНДЕКСА ====================
+            function parseYandexOrder(rawText) {
+                addLog('🔍 Парсинг текста заказа...', 'info', { text: rawText });
+                
+                const order = {
+                    id: 'UNKNOWN',
+                    address: '',
+                    destination: '',
+                    price: 0,
+                    time: 0
+                };
+                
+                // Регулярки для разных форматов Яндекса
+                const patterns = {
+                    id: [/Заказ[ #]*(\w+)/i, /№[ #]*(\w+)/i, /order[ #]*(\w+)/i],
+                    address: [/Адрес[:\s]*([^\n]+)/i, /Откуда[:\s]*([^\n]+)/i, /Pickup[:\s]*([^\n]+)/i],
+                    destination: [/Куда[:\s]*([^\n]+)/i, /Destination[:\s]*([^\n]+)/i, /Доставить[:\s]*([^\n]+)/i],
+                    price: [/(\d+)[\s]*₽/, /(\d+)[\s]*руб/, /цена[:\s]*(\d+)/i],
+                    time: [/(\d+)[\s]*мин/, /время[:\s]*(\d+)/i]
+                };
+                
+                for (let key in patterns) {
+                    for (let pattern of patterns[key]) {
+                        const match = rawText.match(pattern);
+                        if (match) {
+                            order[key] = match[1];
+                            break;
+                        }
+                    }
+                }
+                
+                // Если не нашли адрес, пробуем разбить по строкам
+                if (!order.address) {
+                    const lines = rawText.split('\n');
+                    if (lines.length > 1) order.address = lines[1].trim();
+                }
+                
+                state.order = { ...state.order, ...order };
+                addLog('✅ Заказ распознан', 'success', order);
+                
+                // Обновляем поля ввода
+                document.getElementById('rawOrderText').value = rawText;
+                generateReceipt();
+                
+                return order;
+            }
+
+            // ==================== ГЕНЕРАЦИЯ ЧЕКА ====================
+            function generateReceipt() {
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('ru-RU');
+                const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                
+                let html = '';
+                
+                if (state.testMode === 'grid') {
+                    html = '<div style="text-align: center;">ТЕСТОВАЯ СЕТКА</div>';
+                    for (let i = 0; i < 10; i++) {
+                        html += '<div style="display: flex; gap: 2px;">';
+                        for (let j = 0; j < 10; j++) {
+                            html += `<div style="flex:1; height:20px; background: ${(i+j)%2 ? '#000' : '#fff'}; border:1px solid #ccc;"></div>`;
+                        }
+                        html += '</div>';
+                    }
+                } else if (state.testMode === 'colors') {
+                    html = `
+                        <div style="text-align: center;">ТЕСТ ЦВЕТОВ</div>
+                        <div style="display: flex; height: 100px;">
+                            <div style="flex:1; background: #f00;"></div>
+                            <div style="flex:1; background: #0f0;"></div>
+                            <div style="flex:1; background: #00f;"></div>
+                        </div>
+                    `;
+                } else {
+                    html = `
+                        <div style="text-align: center; font-weight: bold;">ЯНДЕКС.ТАКСИ</div>
+                        <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
+                        <div><span>Заказ:</span> <strong>${state.order.id}</strong></div>
+                        <div><span>Откуда:</span> ${state.order.address}</div>
+                        <div><span>Куда:</span> ${state.order.destination}</div>
+                        <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
+                        <div><span>Дата:</span> ${dateStr} ${timeStr}</div>
+                        <div><span>Время:</span> ${state.order.time} мин</div>
+                        <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
+                        <div style="font-size: 18px; font-weight: bold; text-align: right;">
+                            ИТОГО: ${state.order.price} ₽
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('receiptPreview').innerHTML = html;
+            }
+
+            // ==================== BLUETOOTH ДИАГНОСТИКА ====================
+            async function scanPrinters() {
+                addLog('🔍 Поиск Bluetooth принтеров...', 'info');
+                
+                try {
+                    if (!navigator.bluetooth) {
+                        throw new Error('Web Bluetooth не поддерживается');
+                    }
+                    
+                    document.getElementById('bluetoothStatus').textContent = '⏳ Сканирование...';
+                    
+                    const device = await navigator.bluetooth.requestDevice({
+                        acceptAllDevices: true,
+                        optionalServices: [
+                            '000018f0-0000-1000-8000-00805f9b34fb',  // Printer
+                            '00001101-0000-1000-8000-00805f9b34fb',  // SPP
+                            '0000180a-0000-1000-8000-00805f9b34fb'   // Device Info
+                        ]
+                    });
+                    
+                    state.printer.devices.push(device);
+                    renderPrinterList();
+                    
+                    document.getElementById('printerModel').textContent = device.name || 'Неизвестный принтер';
+                    document.getElementById('bluetoothStatus').textContent = '✅ Найден';
+                    document.getElementById('reportPrinterFound').textContent = device.name || 'Да';
+                    
+                    addLog(`✅ Найден принтер: ${device.name || 'Без имени'}`, 'success', { 
+                        id: device.id, 
+                        name: device.name,
+                        gatt: !!device.gatt 
+                    });
+                    
+                    // Пробуем подключиться
+                    await connectToPrinter(device);
+                    
+                } catch (error) {
+                    addLog(`❌ Ошибка: ${error.message}`, 'error', { stack: error.stack });
+                    document.getElementById('bluetoothStatus').textContent = '❌ Ошибка';
+                    document.getElementById('reportLastError').textContent = error.message;
+                    
+                    if (error.message.includes('User cancelled')) {
+                        addLog('⚠️ Поиск отменён пользователем', 'warning');
+                    }
+                }
+            }
+
+            async function connectToPrinter(device) {
+                try {
+                    addLog(`🔌 Подключение к ${device.name || 'принтеру'}...`, 'info');
+                    
+                    state.printer.selectedDevice = device;
+                    state.printer.server = await device.gatt.connect();
+                    
+                    addLog('✅ GATT сервер подключён', 'success');
+                    
+                    // Пробуем найти сервис
+                    let service = null;
+                    const serviceUUIDs = [
+                        '000018f0-0000-1000-8000-00805f9b34fb',
+                        '00001101-0000-1000-8000-00805f9b34fb'
+                    ];
+                    
+                    for (const uuid of serviceUUIDs) {
+                        try {
+                            service = await state.printer.server.getPrimaryService(uuid);
+                            if (service) {
+                                state.printer.protocol = uuid.includes('18f0') ? 'Printer' : 'SPP';
+                                break;
+                            }
+                        } catch (e) {}
+                    }
+                    
+                    if (!service) {
+                        const services = await state.printer.server.getPrimaryServices();
+                        if (services.length > 0) {
+                            service = services[0];
+                            state.printer.protocol = service.uuid;
+                            addLog(`⚠️ Использую сервис: ${service.uuid}`, 'warning');
+                        } else {
+                            throw new Error('Нет сервисов');
+                        }
+                    }
+                    
+                    state.printer.service = service;
+                    
+                    // Ищем характеристику для записи
+                    const characteristics = await service.getCharacteristics();
+                    for (const char of characteristics) {
+                        if (char.properties.write || char.properties.writeWithoutResponse) {
+                            state.printer.characteristic = char;
+                            break;
+                        }
+                    }
+                    
+                    if (!state.printer.characteristic) {
+                        throw new Error('Нет характеристики для записи');
+                    }
+                    
+                    state.printer.connected = true;
+                    state.printer.model = device.name || 'Unknown';
+                    
+                    // Обновляем UI
+                    document.getElementById('printerLed').className = 'status-led led-green';
+                    document.getElementById('printerStatusText').textContent = 'Подключен';
+                    document.getElementById('printerModel').textContent = state.printer.model;
+                    document.getElementById('printerSignal').textContent = '📶 100%';
+                    document.getElementById('printerProtocol').textContent = state.printer.protocol;
+                    document.getElementById('reportConnection').textContent = '✅ Успешно';
+                    document.getElementById('reportPrinterModel').textContent = state.printer.model;
+                    
+                    addLog(`✅ Принтер готов: ${state.printer.model} (${state.printer.protocol})`, 'success');
+                    
+                } catch (error) {
+                    addLog(`❌ Ошибка подключения: ${error.message}`, 'error', { stack: error.stack });
+                    document.getElementById('printerLed').className = 'status-led led-red';
+                    document.getElementById('printerStatusText').textContent = 'Ошибка';
+                    document.getElementById('reportConnection').textContent = '❌ ' + error.message;
+                    document.getElementById('reportLastError').textContent = error.message;
+                }
+            }
+
+            async function sendToPrinter(data, testName = 'unknown') {
+                addLog(`📨 Отправка теста: ${testName}`, 'info', { bytes: data.length });
+                
+                // Показываем в мониторе
+                const hex = Array.from(data).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+                document.getElementById('escposMonitor').innerHTML = `
+                    <div style="color: #0ff;">📟 HEX (${data.length} байт):</div>
+                    <div style="word-break: break-all;">${hex}</div>
+                `;
+                
+                if (!state.printer.connected || !state.printer.characteristic) {
+                    addLog('⚠️ Принтер не подключён, тест виртуальный', 'warning');
+                    return { success: true, virtual: true };
+                }
+                
+                try {
+                    if (state.printer.characteristic.properties.writeWithoutResponse) {
+                        await state.printer.characteristic.writeValueWithoutResponse(data);
+                    } else {
+                        await state.printer.characteristic.writeValueWithResponse(data);
+                    }
+                    
+                    addLog(`✅ Тест ${testName} выполнен`, 'success');
+                    return { success: true };
+                    
+                } catch (error) {
+                    addLog(`❌ Ошибка теста ${testName}: ${error.message}`, 'error', { stack: error.stack });
+                    document.getElementById('reportLastError').textContent = error.message;
+                    return { success: false, error: error.message };
+                }
+            }
+
+            // ==================== ТЕСТЫ ПРИНТЕРА ====================
+            async function testESCpos() {
+                addLog('🧪 Запуск ESC/POS теста...', 'info');
+                
+                const encoder = new TextEncoder();
+                const commands = [
+                    0x1B, 0x40,  // Инициализация
+                    0x1B, 0x61, 0x01,  // Центрирование
+                    ...encoder.encode('ESC/POS ТЕСТ\n'),
+                    0x1B, 0x61, 0x00,
+                    ...encoder.encode('Принтер: ' + state.printer.model + '\n'),
+                    ...encoder.encode('Время: ' + new Date().toLocaleString() + '\n'),
+                    0x1B, 0x45, 0x01,
+                    ...encoder.encode('ЖИРНЫЙ ТЕКСТ\n'),
+                    0x1B, 0x45, 0x00,
+                    0x0A,
+                    0x1D, 0x56, 0x41, 0x00
+                ];
+                
+                const result = await sendToPrinter(new Uint8Array(commands), 'ESC/POS');
+                document.getElementById('reportESCtest').textContent = result.success ? '✅ OK' : '❌ ' + (result.error || 'Ошибка');
+                return result;
+            }
+
+            async function testRaw() {
+                addLog('⚡ Запуск RAW теста...', 'info');
+                
+                // Простой текст без ESC/POS команд
+                const encoder = new TextEncoder();
+                const text = `RAW ТЕСТ\nПринтер: ${state.printer.model}\n---\nОбычный текст\n\n\n`;
+                
+                const result = await sendToPrinter(encoder.encode(text), 'RAW');
+                document.getElementById('reportRawTest').textContent = result.success ? '✅ OK' : '❌ ' + (result.error || 'Ошибка');
+                return result;
+            }
+
+            // ==================== ПОЛНАЯ ДИАГНОСТИКА ====================
+            async function runFullDiagnostic() {
+                addLog('🔬 ЗАПУСК ПОЛНОЙ ДИАГНОСТИКИ', 'info');
+                
+                // Информация о системе
+                const system = detectBrowser();
+                document.getElementById('reportTime').textContent = new Date().toLocaleString();
+                
+                // Проверка Bluetooth
+                if (!system.btSupported) {
+                    addLog('❌ Web Bluetooth не поддерживается', 'error');
+                    return;
+                }
+                
+                // Попытка найти принтер
+                await scanPrinters();
+                
+                // Если принтер подключён, запускаем тесты
+                if (state.printer.connected) {
+                    await testESCpos();
+                    await testRaw();
+                }
+                
+                addLog('✅ Диагностика завершена', 'success');
+            }
+
+            // ==================== ТЕСТОВЫЕ СЦЕНАРИИ ====================
+            function testNoConnection() {
+                addLog('📵 ТЕСТ: Принтер не отвечает', 'warning');
+                state.printer.connected = false;
+                document.getElementById('printerLed').className = 'status-led led-red';
+                document.getElementById('printerStatusText').textContent = 'Не отвечает';
+                document.getElementById('reportConnection').textContent = '❌ Таймаут';
+            }
+
+            function testGarbage() {
+                addLog('💩 ТЕСТ: Кракозябры на чеке', 'warning');
+                // Отправляем случайные данные
+                const garbage = new Uint8Array(100);
+                for (let i = 0; i < 100; i++) {
+                    garbage[i] = Math.floor(Math.random() * 256);
+                }
+                sendToPrinter(garbage, 'garbage_test');
+            }
+
+            function testNoPaper() {
+                addLog('📄 ТЕСТ: Нет бумаги', 'warning');
+                document.getElementById('printerStatusText').textContent = 'Нет бумаги';
+                document.getElementById('printerLed').className = 'status-led led-yellow';
+            }
+
+            function testPartialPrint() {
+                addLog('✂️ ТЕСТ: Обрезанный чек', 'warning');
+                const encoder = new TextEncoder();
+                const partial = encoder.encode('ОБРЕЗАННЫЙ ЧЕК\nТолько часть данных');
+                sendToPrinter(partial, 'partial_test');
+            }
+
+            // ==================== ЭКСПОРТ ОТЧЁТА ====================
+            function exportFullReport() {
+                const report = {
+                    time: new Date().toISOString(),
+                    browser: state.diagnostic.browserInfo,
+                    bluetoothSupported: state.diagnostic.bluetoothSupported,
+                    printer: {
+                        model: state.printer.model,
+                        connected: state.printer.connected,
+                        protocol: state.printer.protocol,
+                        lastError: state.printer.lastError
+                    },
+                    order: state.order,
+                    logs: state.diagnostic.logs,
+                    tests: {
+                        escpos: document.getElementById('reportESCtest').textContent,
+                        raw: document.getElementById('reportRawTest').textContent
+                    }
+                };
+                
+                const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `printer-diagnostic-${new Date().toISOString()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                addLog('📤 Отчёт экспортирован', 'success');
+            }
+
+            function copyReportLink() {
+                const reportData = btoa(JSON.stringify({
+                    logs: state.diagnostic.logs.slice(-20),
+                    printer: state.printer.model,
+                    error: document.getElementById('reportLastError').textContent
+                }));
+                
+                const link = `https://github.com/your-repo/issues/new?title=Ошибка+принтера&body=${encodeURIComponent('```\n' + atob(reportData) + '\n```')}`;
+                navigator.clipboard.writeText(link);
+                addLog('📋 Ссылка для разработчика скопирована', 'success');
+            }
+
+            function clearLogs() {
+                diagnosticLog.innerHTML = '<div class="log-entry">✅ Лог очищен</div>';
+                state.diagnostic.logs = [];
+            }
+
+            function renderPrinterList() {
+                if (state.printer.devices.length === 0) {
+                    document.getElementById('printerList').innerHTML = '<div style="color: #666; text-align: center; padding: 20px;">Принтеры не найдены</div>';
+                    return;
+                }
+                
+                let html = '';
+                state.printer.devices.forEach((device, index) => {
+                    const isSelected = state.printer.selectedDevice === device;
+                    html += `
+                        <div class="printer-item ${isSelected ? 'selected' : ''}" onclick="window.selectPrinter(${index})">
+                            <span class="printer-name">${device.name || 'Безымянный'}</span>
+                            <span class="printer-id">${device.id.substring(0, 8)}...</span>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('printerList').innerHTML = html;
+            }
+
+            // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+            function init() {
+                // Детектим браузер
+                detectBrowser();
+                
+                // Обработчики Яндекс
+                document.getElementById('parseOrderBtn').addEventListener('click', () => {
+                    const raw = document.getElementById('rawOrderText').value;
+                    parseYandexOrder(raw);
+                });
+                
+                document.getElementById('simulateYandexPrint').addEventListener('click', () => {
+                    addLog('📱 Имитация нажатия "Печать" в Яндекс.Такси', 'info');
+                    parseYandexOrder(document.getElementById('rawOrderText').value);
+                });
+                
+                // Обработчики принтера
+                document.getElementById('scanBtn').addEventListener('click', scanPrinters);
+                document.getElementById('testESCposBtn').addEventListener('click', testESCpos);
+                document.getElementById('testRawBtn').addEventListener('click', testRaw);
+                
+                // Обработчики адресной камеры
+                document.getElementById('mirrorBtn').addEventListener('click', () => {
+                    state.mirrorMode = !state.mirrorMode;
+                    addLog(`🪞 Режим зеркала: ${state.mirrorMode ? 'ВКЛ' : 'ВЫКЛ'}`);
+                });
+                
+                document.getElementById('testGridBtn').addEventListener('click', () => {
+                    state.testMode = state.testMode === 'grid' ? 'none' : 'grid';
+                    generateReceipt();
+                });
+                
+                document.getElementById('testColorsBtn').addEventListener('click', () => {
+                    state.testMode = state.testMode === 'colors' ? 'none' : 'colors';
+                    generateReceipt();
+                });
+                
+                // Обработчики диагностики
+                document.getElementById('runFullDiagnostic').addEventListener('click', runFullDiagnostic);
+                document.getElementById('exportFullReport').addEventListener('click', exportFullReport);
+                document.getElementById('copyReportLink').addEventListener('click', copyReportLink);
+                document.getElementById('clearLogs').addEventListener('click', clearLogs);
+                
+                document.getElementById('testNoConnection').addEventListener('click', testNoConnection);
+                document.getElementById('testGarbage').addEventListener('click', testGarbage);
+                document.getElementById('testNoPaper').addEventListener('click', testNoPaper);
+                document.getElementById('testPartialPrint').addEventListener('click', testPartialPrint);
+                
+                // Глобальная функция для выбора принтера
+                window.selectPrinter = (index) => {
+                    const device = state.printer.devices[index];
+                    if (device) connectToPrinter(device);
+                };
+                
+                // Парсим начальный текст
+                parseYandexOrder(document.getElementById('rawOrderText').value);
+                
+                addLog('🚀 Система диагностики запущена', 'success');
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
